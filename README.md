@@ -6,7 +6,7 @@ Multi-label classification of 12-lead ECGs into five diagnostic groups, using th
 > **Not a clinical tool.** This is a learning and research project. Do not use it for
 > diagnosis or any medical decision. It uses public data only.
 
-**Status:** work in progress. The baseline is done; the CNN is being trained.
+**Status:** work in progress. Both models are trained and compared on the validation fold. The test fold has not been evaluated.
 
 ## Problem
 
@@ -38,6 +38,8 @@ python -m ecg.download   # metadata and 100 Hz recordings into data/ (about 0.6 
 python -m ecg.data       # build the cached arrays (about 1 GB) and print class counts
 python -m ecg.baseline   # train the baseline and write validation results to reports/
 python -m ecg.quality    # report failed heartbeat detection and heart rates
+python -m ecg.train      # train the CNN with 3 seeds (about 20 minutes on a laptop CPU)
+python -m ecg.compare    # compare the CNN with the baseline on fold 9
 pytest
 ```
 
@@ -92,6 +94,24 @@ score the prevalence. Gradient boosting is ahead by 0.015 macro AUROC (0.010 to 
 0.046 macro AP (0.032 to 0.059).
 
 ![Precision-recall curves of the gradient boosting baseline on fold 9](reports/baseline_val_pr.png)
+
+### CNN compared with gradient boosting
+
+A residual 1D CNN with about 479,000 parameters, trained on the raw signals. CNN values are
+the mean ± standard deviation over 3 seeds (not an ensemble). The difference is CNN minus
+gradient boosting on the same patient resamples, with a 95% interval. Fold 9 also chose
+when each CNN stopped training, so these scores are somewhat optimistic.
+
+| Class | CNN AUROC | Difference | CNN AP | Difference |
+|---|---|---|---|---|
+| NORM | 0.946 ± 0.002 | +0.030 (0.022 to 0.038) | 0.929 ± 0.002 | +0.037 (0.025 to 0.050) |
+| MI | 0.919 ± 0.003 | +0.052 (0.039 to 0.065) | 0.819 ± 0.004 | +0.104 (0.077 to 0.130) |
+| STTC | 0.931 ± 0.003 | +0.057 (0.045 to 0.070) | 0.792 ± 0.004 | +0.114 (0.080 to 0.148) |
+| CD | 0.929 ± 0.002 | +0.051 (0.035 to 0.067) | 0.854 ± 0.004 | +0.063 (0.044 to 0.083) |
+| HYP | 0.904 ± 0.003 | +0.002 (-0.010 to 0.014) | 0.654 ± 0.008 | -0.003 (-0.035 to 0.029) |
+| **Macro** | **0.926** ± 0.001 | +0.038 (0.032 to 0.045) | **0.810** ± 0.002 | +0.063 (0.050 to 0.076) |
+
+![Precision-recall curves of the CNN on fold 9](reports/cnn_val_pr.png)
 
 ## Design decisions
 
