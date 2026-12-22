@@ -40,3 +40,61 @@ Each entry records what was decided, what else was considered, and why.
 | 2026-12-22 | CNN metrics are the mean over seeds; in each bootstrap resample the metric is averaged over seeds and compared with gradient boosting on the same records | Average the three models' predictions (an ensemble); report the best seed | Describes what one trained CNN achieves. An ensemble would give the CNN an advantage the baseline lacks. |
 | 2026-12-22 | Pin PyTorch 2.14.1, installed from the CPU index by `requirements.txt` | Latest PyTorch | The newest version that also has CUDA builds for the GTX 1080, so both machines run the same version. |
 | 2026-12-23 | Result of the morphology hypothesis: on fold 9 the CNN's gain over gradient boosting is not larger for MI (AUROC +0.052, AP +0.104) than for STTC (+0.057, +0.114); CD is +0.051, +0.063; HYP shows no gain (+0.002, -0.003) | Read the large MI gain as confirmation | The prediction of a gain specific to MI is not supported. Larger gains on MI, STTC and CD would fit a general benefit from waveform shape, but that reading was formed after seeing the results and is untested. |
+| 2026-12-23 | Add an MIT licence, PTB-XL attribution and citation, and a short model card in the README | No licence | Says how the code may be reused, credits the data, and states what the models are for and not for. |
+| 2026-12-23 | After fold 10, publish the final CNN weights as a GitHub release asset with its SHA-256 in the README; the API loads the file named by `MODEL_PATH`, and mounting a local file is documented | Commit weights; require every user to train | Visitors can run the API without training, and weights stay out of git history. |
+| 2026-12-23 | Use the CPU-only PyTorch index in CI and the Dockerfile | Default PyPI wheels, which include CUDA on Linux | Much smaller and faster to install. CI already does this through `requirements.txt`. |
+
+## Final evaluation on fold 10: frozen protocol
+
+**Status: Accepted (2026-12-23). Committed before any fold-10 run; nothing in it has been run.**
+It does not change after fold 10 has been scored.
+
+### Models (no retraining, no refitting on fold 9)
+
+| Model | File in `checkpoints/` | SHA-256 |
+|---|---|---|
+| Gradient boosting (rate 0.05, 300 trees, 99 features) | `baseline.joblib` | `a38870f51858ba0c380af4fb9851827db87e644bf80c9729aa7388c99040ece3` |
+| CNN, seed 42 (best epoch 7) | `cnn_seed42.pt` | `a981017c78823f90d8816993be4c42d0ad85b0515cc57c9f8bd55a2b6d8ba275` |
+| CNN, seed 43 (best epoch 11) | `cnn_seed43.pt` | `eb69bc0149c01f80737a433fadbede338c8cc9a2d32a76469418175c547d98ee` |
+| CNN, seed 44 (best epoch 10) | `cnn_seed44.pt` | `aa6253d4dccc717587da0c7cb0d99c14f54a7444e5a391a98e7f863769fc7421` |
+
+Trained on folds 1-8 with the code at commit `588662c`. Logistic regression is not
+evaluated on fold 10; its role was model selection on fold 9.
+
+### Records, metrics and intervals
+
+- All labelled fold-10 records (2,158). None are excluded for signal quality.
+- Per class and macro: AUROC and average precision, with prevalence. Precision-recall curves.
+- CNN: mean and standard deviation over the three seeds. No ensemble, no best seed.
+- 95% percentile intervals from 2,000 bootstrap resamples of whole patients, seed 42.
+- Paired differences, CNN minus gradient boosting, on the same resamples.
+- **Primary result:** the difference in macro AUROC. Everything else is secondary, and no
+  correction is made for the number of comparisons.
+
+### Error analysis (fixed in advance)
+
+- One threshold per model and class, the one with the highest F1 on fold 9, then applied
+  unchanged to fold 10. Each CNN seed gets its own.
+- Per class: sensitivity, specificity, precision and F1 at that threshold.
+- Which other labels the missed and false-positive records carry.
+- Results split by one label against several, and by largest amplitude above or below 5 mV.
+- Anything looked at beyond this list is labelled exploratory.
+
+### Procedure
+
+1. Write the evaluation script and tests. Run it on fold 9 and check that it reproduces
+   the reported numbers exactly.
+2. Commit the script. The owner approves the fold-10 run.
+3. The script verifies the checksums, then scores fold 10 once.
+4. Commit all outputs, including the per-seed values.
+
+### Reporting
+
+- Results are reported whatever they turn out to be, including if the CNN's advantage
+  shrinks or disappears, next to the fold-9 results.
+- No model, feature, threshold or preprocessing changes in response to fold-10 results.
+  Any later experiment is reported as made after the test set was seen.
+- If a bug in the scoring script is found after the run, it is fixed and rerun. Both runs'
+  outputs are kept in the repository and reported, with what was wrong.
+- Disclosure: fold 10's class counts, amplitude and flat-lead checks and beat-detection
+  count were seen earlier (see above). No model has made predictions on it.

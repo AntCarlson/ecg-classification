@@ -77,7 +77,8 @@ These are **validation** scores (fold 9), which were also used to choose the mod
 are slightly optimistic. The test set (fold 10) will be evaluated once, after both models
 are finished.
 
-Baseline on 99 handcrafted features. Brackets are 95% bootstrap intervals, resampling
+Baseline on 99 handcrafted features. Gradient boosting was chosen over logistic regression
+on fold 9, and only gradient boosting will be evaluated on the test fold. Brackets are 95% bootstrap intervals, resampling
 whole patients.
 
 | Class | Gradient boosting AUROC | Gradient boosting AP | Logistic regression AUROC | Logistic regression AP | Prevalence |
