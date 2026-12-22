@@ -6,7 +6,7 @@ Multi-label classification of 12-lead ECGs into five diagnostic groups, using th
 > **Not a clinical tool.** This is a learning and research project. Do not use it for
 > diagnosis or any medical decision. It uses public data only.
 
-**Status:** work in progress. Project setup is done; no models or results yet.
+**Status:** work in progress. Data loading is done; no models or results yet.
 
 ## Problem
 
@@ -33,8 +33,24 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install --no-deps -e .
+
+python -m ecg.download   # metadata and 100 Hz recordings into data/ (about 0.6 GB)
+python -m ecg.data       # build the cached arrays (about 1 GB) and print class counts
 pytest
 ```
+
+Tests that need the real dataset are skipped if it has not been downloaded.
+
+## Data
+
+Records without any of the five labels are left out, which leaves 21,388 of 21,799.
+The split uses PTB-XL's `strat_fold` column, so no patient appears in more than one split.
+
+| Split | Folds | Records | NORM | MI | STTC | CD | HYP |
+|---|---|---|---|---|---|---|---|
+| Train | 1-8 | 17,084 | 7,596 | 4,379 | 4,186 | 3,907 | 2,119 |
+| Validation | 9 | 2,146 | 955 | 540 | 528 | 495 | 268 |
+| Test | 10 | 2,158 | 963 | 550 | 521 | 496 | 262 |
 
 ## Design decisions
 
