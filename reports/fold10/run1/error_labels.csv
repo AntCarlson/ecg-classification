@@ -1,0 +1,41 @@
+model,class,error,records,with_NORM,with_MI,with_STTC,with_CD,with_HYP,with_no_other
+gbm,NORM,missed,139,,0.0,3.0,6.0,0.0,130
+gbm,NORM,false positive,284,,111.0,98.0,79.0,43.0,0
+gbm,MI,missed,152,0.0,,26.0,31.0,18.0,94
+gbm,MI,false positive,323,92.0,,143.0,126.0,69.0,0
+gbm,STTC,missed,103,1.0,26.0,,25.0,15.0,52
+gbm,STTC,false positive,374,147.0,164.0,,101.0,42.0,0
+gbm,CD,missed,181,39.0,55.0,42.0,,29.0,51
+gbm,CD,false positive,100,24.0,54.0,31.0,,26.0,0
+gbm,HYP,missed,89,2.0,18.0,37.0,32.0,,20
+gbm,HYP,false positive,132,31.0,47.0,43.0,59.0,,0
+cnn_seed42,NORM,missed,59,,0.0,1.0,5.0,1.0,53
+cnn_seed42,NORM,false positive,234,,83.0,50.0,72.0,55.0,0
+cnn_seed42,MI,missed,122,0.0,,31.0,35.0,23.0,57
+cnn_seed42,MI,false positive,191,57.0,,73.0,88.0,37.0,0
+cnn_seed42,STTC,missed,80,3.0,24.0,,17.0,12.0,40
+cnn_seed42,STTC,false positive,179,65.0,88.0,,48.0,17.0,0
+cnn_seed42,CD,missed,144,27.0,41.0,35.0,,26.0,47
+cnn_seed42,CD,false positive,91,26.0,47.0,28.0,,12.0,0
+cnn_seed42,HYP,missed,81,1.0,14.0,22.0,30.0,,27
+cnn_seed42,HYP,false positive,144,16.0,58.0,78.0,45.0,,0
+cnn_seed43,NORM,missed,67,,0.0,3.0,7.0,1.0,57
+cnn_seed43,NORM,false positive,211,,77.0,59.0,52.0,39.0,0
+cnn_seed43,MI,missed,100,0.0,,21.0,31.0,14.0,49
+cnn_seed43,MI,false positive,224,72.0,,99.0,83.0,38.0,0
+cnn_seed43,STTC,missed,100,3.0,26.0,,25.0,11.0,49
+cnn_seed43,STTC,false positive,146,36.0,88.0,,41.0,15.0,0
+cnn_seed43,CD,missed,144,26.0,43.0,36.0,,26.0,44
+cnn_seed43,CD,false positive,95,31.0,50.0,20.0,,15.0,0
+cnn_seed43,HYP,missed,90,2.0,17.0,33.0,28.0,,28
+cnn_seed43,HYP,false positive,136,17.0,52.0,57.0,60.0,,0
+cnn_seed44,NORM,missed,84,,0.0,1.0,8.0,1.0,75
+cnn_seed44,NORM,false positive,218,,90.0,50.0,61.0,35.0,0
+cnn_seed44,MI,missed,122,0.0,,21.0,43.0,16.0,59
+cnn_seed44,MI,false positive,180,43.0,,95.0,71.0,38.0,0
+cnn_seed44,STTC,missed,85,4.0,19.0,,16.0,11.0,47
+cnn_seed44,STTC,false positive,191,36.0,131.0,,63.0,17.0,0
+cnn_seed44,CD,missed,152,32.0,43.0,34.0,,26.0,49
+cnn_seed44,CD,false positive,85,13.0,55.0,33.0,,12.0,0
+cnn_seed44,HYP,missed,89,1.0,15.0,30.0,30.0,,29
+cnn_seed44,HYP,false positive,154,24.0,66.0,60.0,60.0,,0
