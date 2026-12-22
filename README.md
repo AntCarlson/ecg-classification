@@ -37,6 +37,7 @@ pip install --no-deps -e .
 python -m ecg.download   # metadata and 100 Hz recordings into data/ (about 0.6 GB)
 python -m ecg.data       # build the cached arrays (about 1 GB) and print class counts
 python -m ecg.baseline   # train the baseline and write validation results to reports/
+python -m ecg.quality    # report failed heartbeat detection and heart rates
 pytest
 ```
 
@@ -59,21 +60,23 @@ These are **validation** scores (fold 9), which were also used to choose the mod
 are slightly optimistic. The test set (fold 10) will be evaluated once, after both models
 are finished.
 
-Baseline: gradient boosting on 98 handcrafted features.
+Baseline on 99 handcrafted features. Brackets are 95% bootstrap intervals, resampling
+whole patients.
 
-| Class | AUROC | Average precision | Prevalence |
-|---|---|---|---|
-| NORM | 0.919 | 0.893 | 0.445 |
-| MI | 0.863 | 0.706 | 0.252 |
-| STTC | 0.877 | 0.679 | 0.246 |
-| CD | 0.876 | 0.789 | 0.231 |
-| HYP | 0.899 | 0.646 | 0.125 |
-| **Macro** | **0.887** | **0.743** | 0.260 |
+| Class | Gradient boosting AUROC | Gradient boosting AP | Logistic regression AUROC | Logistic regression AP | Prevalence |
+|---|---|---|---|---|---|
+| NORM | 0.917 (0.904-0.928) | 0.892 (0.872-0.909) | 0.907 (0.894-0.919) | 0.876 (0.853-0.895) | 0.445 |
+| MI | 0.866 (0.849-0.884) | 0.716 (0.678-0.755) | 0.847 (0.828-0.865) | 0.632 (0.584-0.681) | 0.252 |
+| STTC | 0.874 (0.857-0.890) | 0.678 (0.632-0.723) | 0.855 (0.836-0.873) | 0.642 (0.593-0.689) | 0.246 |
+| CD | 0.878 (0.856-0.898) | 0.790 (0.754-0.823) | 0.872 (0.850-0.892) | 0.759 (0.715-0.800) | 0.231 |
+| HYP | 0.902 (0.881-0.921) | 0.657 (0.597-0.713) | 0.881 (0.858-0.903) | 0.595 (0.530-0.663) | 0.125 |
+| **Macro** | **0.887** (0.879-0.895) | **0.747** (0.727-0.766) | 0.872 (0.863-0.881) | 0.701 (0.681-0.723) | 0.260 |
 
-Average precision summarises the precision-recall curve; a random model would score the
-prevalence.
+AP is average precision, which summarises the precision-recall curve; a random model would
+score the prevalence. Gradient boosting is ahead by 0.015 macro AUROC (0.010 to 0.021) and
+0.046 macro AP (0.032 to 0.059).
 
-![Precision-recall curves of the baseline on fold 9](reports/baseline_val_pr.png)
+![Precision-recall curves of the gradient boosting baseline on fold 9](reports/baseline_val_pr.png)
 
 ## Design decisions
 

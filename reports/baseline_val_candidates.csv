@@ -1,7 +1,7 @@
 model,val_macro_auroc
 "logistic regression, alpha=100",0.8699
-"logistic regression, alpha=10",0.8725
-"logistic regression, alpha=1",0.8725
-"gradient boosting, rate=0.1, trees=100",0.8865
-"gradient boosting, rate=0.05, trees=300",0.8868
-"gradient boosting, rate=0.05, trees=600",0.8864
+"logistic regression, alpha=10",0.8723
+"logistic regression, alpha=1",0.8724
+"gradient boosting, rate=0.1, trees=100",0.8849
+"gradient boosting, rate=0.05, trees=300",0.8874
+"gradient boosting, rate=0.05, trees=600",0.8865

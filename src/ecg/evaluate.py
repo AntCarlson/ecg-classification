@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 
-from ecg.config import SUPERCLASSES
+from ecg.config import SEED, SUPERCLASSES
 
 matplotlib.use("Agg")  # draw to files; no window needed
 import matplotlib.pyplot as plt
@@ -34,6 +34,49 @@ def metrics_table(labels: np.ndarray, scores: np.ndarray) -> pd.DataFrame:
 
 def macro_auroc(labels: np.ndarray, scores: np.ndarray) -> float:
     return float(roc_auc_score(labels, scores, average="macro"))
+
+
+def bootstrap(
+    labels: np.ndarray,
+    scores: dict[str, np.ndarray],
+    patients: np.ndarray,
+    n_resamples: int = 2000,
+    seed: int = SEED,
+) -> dict[str, np.ndarray]:
+    """Recompute the metrics on resampled data, to show how much they could vary.
+
+    Whole patients are drawn with replacement, because records from one patient are not
+    independent. Every model is scored on the same draws, so differences between models
+    are paired. Returns, per model, an array (n_resamples, metric, class): metrics are
+    AUROC and average precision, classes are SUPERCLASSES followed by their macro mean.
+
+    This covers the choice of evaluation patients only. It does not cover variation from
+    retraining, or the optimism from picking a model on the same data.
+    """
+    rng = np.random.default_rng(seed)
+    _, patient_index = np.unique(patients, return_inverse=True)
+    rows_of = [np.flatnonzero(patient_index == p) for p in range(patient_index.max() + 1)]
+    results = {name: np.empty((n_resamples, 2, len(SUPERCLASSES) + 1)) for name in scores}
+
+    done = 0
+    while done < n_resamples:
+        drawn = rng.integers(len(rows_of), size=len(rows_of))
+        rows = np.concatenate([rows_of[p] for p in drawn])
+        y = labels[rows]
+        # Both metrics need positives and negatives of every class.
+        if (y.min(axis=0) == y.max(axis=0)).any():
+            continue
+        for name, model_scores in scores.items():
+            values = metrics_table(y, model_scores[rows])
+            results[name][done] = values[["auroc", "average_precision"]].to_numpy().T
+        done += 1
+    return results
+
+
+def interval(samples: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """95% percentile interval over the resamples (the first axis)."""
+    low, high = np.percentile(samples, [2.5, 97.5], axis=0)
+    return low, high
 
 
 def plot_pr_curves(labels: np.ndarray, scores: np.ndarray, path: Path, title: str) -> None:

@@ -1,0 +1,13 @@
+metric,class,difference,low,high
+auroc,NORM,0.0097,0.0031,0.0165
+auroc,MI,0.0198,0.008,0.0326
+auroc,STTC,0.0189,0.0068,0.0311
+auroc,CD,0.0062,-0.0051,0.0186
+auroc,HYP,0.0206,0.0087,0.0338
+auroc,macro,0.0151,0.0098,0.0206
+average_precision,NORM,0.0157,0.004,0.0285
+average_precision,MI,0.0834,0.0509,0.1153
+average_precision,STTC,0.0363,0.0052,0.0678
+average_precision,CD,0.0315,0.013,0.0502
+average_precision,HYP,0.0617,0.023,0.0975
+average_precision,macro,0.0457,0.0316,0.059

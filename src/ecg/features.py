@@ -1,7 +1,7 @@
 """Handcrafted features for the baseline model.
 
 Each recording becomes one row of numbers: the same statistics for each of the 12 leads,
-plus heart rate and rhythm irregularity for the whole recording.
+plus heart rate, rhythm irregularity and beat count for the whole recording.
 """
 
 import numpy as np
@@ -27,7 +27,7 @@ FEATURE_NAMES = [
     f"{lead}_{stat}"
     for lead in LEADS
     for stat in ("std", "min", "max", "skew", "kurtosis", *(f"power_{b}" for b in POWER_BANDS))
-] + ["heart_rate", "rr_irregularity"]
+] + ["heart_rate", "rr_irregularity", "beats_detected"]
 
 
 def bandpass(signals: np.ndarray, band: tuple[float, float]) -> np.ndarray:
@@ -58,12 +58,16 @@ def lead_features(signals: np.ndarray) -> np.ndarray:
 
 
 def rhythm_features(signals: np.ndarray) -> np.ndarray:
-    """(n, 12, samples) -> (n, 2): heart rate and irregularity of the beat intervals."""
+    """(n, 12, samples) -> (n, 3): heart rate, interval irregularity and number of beats.
+
+    With fewer than two beats there is no interval, so rate and irregularity are 0. The
+    beat count tells the model that this 0 does not mean a perfectly regular rhythm.
+    """
     # Combine all leads, so one bad or flat lead does not hide the beats.
     energy = (bandpass(signals, QRS_BAND) ** 2).mean(axis=1)
     energy = uniform_filter1d(energy, size=int(0.12 * config.SAMPLING_RATE), axis=-1)
 
-    result = np.zeros((len(signals), 2))  # stays 0 if fewer than two beats are found
+    result = np.zeros((len(signals), 3))
     for i, trace in enumerate(energy):
         beats, _ = find_peaks(
             trace,
@@ -71,9 +75,10 @@ def rhythm_features(signals: np.ndarray) -> np.ndarray:
             # Relative to this recording's own beats; 98th percentile ignores single spikes.
             height=0.3 * np.percentile(trace, 98),
         )
+        result[i, 2] = len(beats)
         if len(beats) >= 2:
             intervals = np.diff(beats) / config.SAMPLING_RATE
-            result[i] = 60 / np.median(intervals), intervals.std() / intervals.mean()
+            result[i, :2] = 60 / np.median(intervals), intervals.std() / intervals.mean()
     return result
 
 
