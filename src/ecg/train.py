@@ -13,6 +13,7 @@ import time
 import numpy as np
 import pandas as pd
 import torch
+from sklearn.metrics import average_precision_score
 from torch import nn
 
 from ecg import config
@@ -88,7 +89,10 @@ def fit(train, val, seed: int, device: str, max_epochs: int = MAX_EPOCHS):
         scores = predict(model, x_val, device)
         score = macro_auroc(val.labels, scores)
         seconds = time.perf_counter() - start
-        history.append({"epoch": epoch, "train_loss": loss, "val_macro_auroc": score})
+        history.append({
+            "epoch": epoch, "train_loss": loss, "val_macro_auroc": score,
+            "val_macro_ap": average_precision_score(val.labels, scores, average="macro"),
+        })
         print(f"  seed {seed} epoch {epoch:2}: loss {loss:.4f}, validation macro AUROC "
               f"{score:.4f}, {seconds:.0f} s", flush=True)
         if score > best_score:
