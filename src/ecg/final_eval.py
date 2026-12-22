@@ -6,6 +6,8 @@
 
 Fold 10 is only touched with --final. Every fold-10 run is logged in
 reports/fold10/runs.log, and each run writes to its own folder, so none is overwritten.
+A fold-10 run also saves each record's predictions in the gitignored checkpoints/ folder
+and logs that file's checksum.
 """
 
 import argparse
@@ -19,7 +21,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    precision_recall_curve,
+    roc_auc_score,
+    roc_curve,
+)
 
 from ecg import config
 from ecg.compare import compare
@@ -175,21 +182,72 @@ def mismatches(table: pd.DataFrame, reference: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(found, columns=["metric", "class", "column", "reported", "now"])
 
 
-def plot_curves(labels, scores: dict, path: Path, title: str) -> None:
-    """Precision-recall per class, gradient boosting and all CNN seeds together."""
-    figure, axes = plt.subplots(1, 5, figsize=(17, 4), sharey=True)
-    for c, (axis, name) in enumerate(zip(axes, config.SUPERCLASSES)):
-        for model, values in scores.items():
-            precision, recall, _ = precision_recall_curve(labels[:, c], values[:, c])
-            axis.plot(recall, precision, drawstyle="steps-post", linewidth=1, label=model)
-        axis.axhline(labels[:, c].mean(), linestyle="--", color="grey")
-        axis.set(title=name, xlabel="Recall", xlim=(0, 1), ylim=(0, 1.02))
-    axes[0].set_ylabel("Precision")
-    axes[0].legend(loc="lower left")
-    figure.suptitle(title)
-    figure.tight_layout()
-    figure.savefig(path, dpi=120)
-    plt.close(figure)
+# --- Figures (presentation only; no number or choice depends on them) --------------------
+
+GRID = np.linspace(0, 1, 1001)  # common x values, so that curves can be averaged
+
+
+def roc_on_grid(y: np.ndarray, score: np.ndarray) -> np.ndarray:
+    """True positive rate at each false positive rate in GRID."""
+    fpr, tpr, _ = roc_curve(y, score, drop_intermediate=False)
+    return np.interp(GRID, fpr, tpr)
+
+
+def pr_on_grid(y: np.ndarray, score: np.ndarray) -> np.ndarray:
+    """Precision at each recall in GRID, as a step curve (like average precision)."""
+    precision, recall, _ = precision_recall_curve(y, score)
+    precision, recall = precision[::-1], recall[::-1]  # recall now increases
+    return precision[np.searchsorted(recall, GRID, side="left")]
+
+
+def mean_curves(labels: np.ndarray, scores: np.ndarray, curve) -> np.ndarray:
+    """(6, len(GRID)): one curve per class, then their mean as the macro curve."""
+    curves = np.array([curve(labels[:, c], scores[:, c]) for c in range(labels.shape[1])])
+    return np.vstack([curves, curves.mean(axis=0)])
+
+
+def plot_curves(labels, scores: dict, out_dir: Path, title: str) -> None:
+    """ROC and precision-recall figures: a panel per class and macro, CNN against GBM.
+
+    The CNN line is the mean curve of the three seeds (not an ensemble), shaded from the
+    lowest to the highest seed. Macro curves average the five class curves point by point.
+    """
+    kinds = (
+        ("roc.png", roc_on_grid, "ROC", "False positive rate", "True positive rate"),
+        ("precision_recall.png", pr_on_grid, "Precision-recall", "Recall", "Precision"),
+    )
+    for filename, curve, kind, x_name, y_name in kinds:
+        gbm = mean_curves(labels, scores["gbm"], curve)
+        seeds = np.array([mean_curves(labels, scores[f"cnn_seed{s}"], curve) for s in SEEDS])
+
+        figure, axes = plt.subplots(2, 3, figsize=(12, 8), sharex=True, sharey=True)
+        for c, (axis, name) in enumerate(zip(axes.flat, (*config.SUPERCLASSES, "macro"))):
+            axis.plot(GRID, gbm[c], color="C0", label="gradient boosting")
+            axis.plot(GRID, seeds[:, c].mean(axis=0), color="C1", label="CNN (mean of 3 seeds)")
+            axis.fill_between(GRID, seeds[:, c].min(axis=0), seeds[:, c].max(axis=0),
+                              color="C1", alpha=0.3, linewidth=0)
+            # The level a random model would reach.
+            if curve is roc_on_grid:
+                axis.plot([0, 1], [0, 1], linestyle="--", color="grey")
+            else:
+                prevalence = labels.mean() if name == "macro" else labels[:, c].mean()
+                axis.axhline(prevalence, linestyle="--", color="grey")
+            axis.set(title=name, xlim=(0, 1), ylim=(0, 1.02))
+        axes[0, 0].legend(loc="lower right" if curve is roc_on_grid else "lower left")
+        figure.supxlabel(x_name)
+        figure.supylabel(y_name)
+        figure.suptitle(f"{kind}: {title}")
+        figure.tight_layout()
+        figure.savefig(out_dir / filename, dpi=120)
+        plt.close(figure)
+
+
+def save_predictions(path: Path, split, scores: dict) -> str:
+    """Store every record's probabilities from all four models; return the checksum."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "xb") as file:  # "x": never overwrite an earlier run's file
+        np.savez(file, ecg_id=split.meta["ecg_id"].to_numpy(), **scores)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def evaluate_split(split, scores: dict, thresholds: dict, out_dir: Path, title: str,
@@ -219,7 +277,7 @@ def evaluate_split(split, scores: dict, thresholds: dict, out_dir: Path, title: 
 
     pd.DataFrame(thresholds, index=list(config.SUPERCLASSES)).to_csv(
         out_dir / "thresholds_from_fold9.csv", index_label="class")
-    plot_curves(labels, scores, out_dir / "precision_recall.png", title)
+    plot_curves(labels, scores, out_dir, title)
     return main_table
 
 
@@ -240,7 +298,7 @@ def run(data, *, final: bool, rerun: bool = False, reason: str | None = None,
     thresholds = {m: best_f1_thresholds(val.labels, s) for m, s in val_scores.items()}
     # Not inside run{number}/: a folder of that name means fold 10 has been scored.
     val_out = dry_run_dir if not final else fold10_dir / f"fold9_check_run{number}"
-    table = evaluate_split(val, val_scores, thresholds, val_out, "Fold 9 (dry run)", n_resamples)
+    table = evaluate_split(val, val_scores, thresholds, val_out, "fold 9 (dry run)", n_resamples)
     wrong = None
     if reference is not None:
         wrong = mismatches(table, pd.read_csv(reference))
@@ -254,8 +312,13 @@ def run(data, *, final: bool, rerun: bool = False, reason: str | None = None,
                f"code {code_version}; reason: {reason or 'first run, per protocol'}")
     test = data.split("test")
     out_dir = fold10_dir / f"run{number}"
-    table = evaluate_split(test, score(test.signals, checkpoint_dir), thresholds, out_dir,
-                           f"Fold 10 (run {number})", n_resamples)
+    test_scores = score(test.signals, checkpoint_dir)
+    # Saved before the metrics, so they survive a failure in the metric code.
+    predictions = checkpoint_dir / "final_eval" / f"fold10_run{number}_predictions.npz"
+    checksum = save_predictions(predictions, test, test_scores)
+    append_log(fold10_dir, "predictions", number, f"{predictions.name} sha256 {checksum}")
+    table = evaluate_split(test, test_scores, thresholds, out_dir,
+                           f"fold 10 (run {number})", n_resamples)
     append_log(fold10_dir, "completed", number, f"outputs in {out_dir.name}")
     return out_dir, table, wrong
 

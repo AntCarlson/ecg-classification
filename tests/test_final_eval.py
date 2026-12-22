@@ -9,11 +9,14 @@ import pytest
 from ecg import config
 from ecg.final_eval import (
     FROZEN,
+    GRID,
     best_f1_thresholds,
     class_metrics,
     error_labels,
     mismatches,
     next_run_number,
+    pr_on_grid,
+    roc_on_grid,
     run,
     subgroups,
     verify_checksums,
@@ -117,7 +120,7 @@ class FakeData:
         return SimpleNamespace(
             signals=np.zeros((n, 12, 10), np.float32),
             labels=labels,
-            meta=pd.DataFrame({"patient_id": np.arange(n)}),
+            meta=pd.DataFrame({"ecg_id": np.arange(n) + 100, "patient_id": np.arange(n)}),
         )
 
 
@@ -158,10 +161,10 @@ def test_second_run_needs_rerun_and_a_reason(tmp_path):
     assert (out_first / "metrics.csv").read_bytes() == first_metrics  # both runs kept
     log = (tmp_path / "fold10" / "runs.log").read_text().splitlines()
     assert [line.split("\t")[1:3] for line in log] == [
-        ["started", "run 1"], ["completed", "run 1"],
-        ["started", "run 2"], ["completed", "run 2"],
+        ["started", "run 1"], ["predictions", "run 1"], ["completed", "run 1"],
+        ["started", "run 2"], ["predictions", "run 2"], ["completed", "run 2"],
     ]
-    assert log[2].endswith("reason: a bug fix")
+    assert log[3].endswith("reason: a bug fix")
 
 
 def test_deleting_the_log_does_not_reset_the_guard(tmp_path):
@@ -210,3 +213,33 @@ def test_refusing_because_fold_9_differs_does_not_count_as_a_run(tmp_path):
             score=fake_score, n_resamples=20)
     assert data.asked == ["val"]
     assert next_run_number(tmp_path / "fold10", True, False, None) == 1
+
+
+# --- Saved predictions and figures ------------------------------------------------------
+
+
+def test_fold_10_predictions_are_saved_and_their_checksum_logged(tmp_path):
+    out_dir, *_ = run_fake(tmp_path, FakeData(), final=True)
+    path = tmp_path / "final_eval" / "fold10_run1_predictions.npz"
+    saved = np.load(path)
+
+    assert set(saved.files) == {"ecg_id", "gbm", "cnn_seed42", "cnn_seed43", "cnn_seed44"}
+    np.testing.assert_array_equal(saved["ecg_id"], np.arange(40) + 100)
+    np.testing.assert_array_equal(saved["gbm"], fake_score(np.zeros(40), tmp_path)["gbm"])
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert checksum in (tmp_path / "fold10" / "runs.log").read_text()
+    assert (out_dir / "roc.png").exists() and (out_dir / "precision_recall.png").exists()
+
+
+def test_dry_run_saves_no_predictions(tmp_path):
+    run_fake(tmp_path, FakeData(), final=False)
+    assert not (tmp_path / "final_eval").exists()
+
+
+def test_curves_agree_with_the_areas_they_illustrate():
+    labels, scores = one_class_data()
+    y, s = labels[:, 0], scores[:, 0]
+    assert roc_on_grid(y, s).mean() == pytest.approx(8 / 9, abs=0.01)
+    # Average precision by hand: (1 + 1 + 3/4) / 3.
+    assert pr_on_grid(y, s).mean() == pytest.approx(11 / 12, abs=0.01)
+    assert len(GRID) == len(pr_on_grid(y, s))

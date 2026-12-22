@@ -47,6 +47,8 @@ Each entry records what was decided, what else was considered, and why.
 | 2026-12-23 | A fold-10 run first reproduces the reported fold-9 numbers and stops if they differ (a logged `--rerun` may continue), and requires `src/` to be committed | Score fold 10 straight away | Catches changed code or data before the test set is used, and ties each run to a commit. |
 | 2026-12-23 | Subgroup results (one or several labels, amplitude above or below 5 mV) are point estimates per model and seed, without intervals | Bootstrap intervals for every subgroup | The protocol asks for intervals on the main metrics only, and one subgroup has just 37 records on fold 9. |
 | 2026-12-23 | Dry run on fold 9: all 120 numbers in the reported table were reproduced | - | Protocol step 1. Threshold metrics in the dry run are optimistic, because thresholds are chosen on the same fold. |
+| 2026-12-23 | A fold-10 run saves per-record predictions of all four models to `checkpoints/final_eval/` (gitignored) and logs the file's SHA-256 in `runs.log`. Any later analysis of them is labelled exploratory and must not change the models | Save metrics only | Later analysis does not need another scoring run, and the checksum shows the predictions were not altered. |
+| 2026-12-23 | The final run draws ROC and precision-recall curves (per class and macro, CNN against gradient boosting) for the README. The plots are presentation only and change no evaluation choice | Precision-recall curves only, one line per seed | Easier to read. The CNN line is the mean curve of the seeds with their range; macro curves are point-by-point means, so their areas can differ slightly from the reported macro values. |
 
 ## Final evaluation on fold 10: frozen protocol
 
