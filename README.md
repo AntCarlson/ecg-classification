@@ -40,6 +40,7 @@ python -m ecg.baseline   # train the baseline and write validation results to re
 python -m ecg.quality    # report failed heartbeat detection and heart rates
 python -m ecg.train      # train the CNN with 3 seeds (about 20 minutes on a laptop CPU)
 python -m ecg.compare    # compare the CNN with the baseline on fold 9
+python -m ecg.final_eval # dry run of the final evaluation on fold 9 (needs the frozen models)
 pytest
 ```
 
