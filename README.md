@@ -6,7 +6,7 @@ Multi-label classification of 12-lead ECGs into five diagnostic groups, using th
 > **Not a clinical tool.** This is a learning and research project. Do not use it for
 > diagnosis or any medical decision. It uses public data only.
 
-**Status:** work in progress. Data loading is done; no models or results yet.
+**Status:** work in progress. The baseline is done; the CNN is next.
 
 ## Problem
 
@@ -36,6 +36,7 @@ pip install --no-deps -e .
 
 python -m ecg.download   # metadata and 100 Hz recordings into data/ (about 0.6 GB)
 python -m ecg.data       # build the cached arrays (about 1 GB) and print class counts
+python -m ecg.baseline   # train the baseline and write validation results to reports/
 pytest
 ```
 
@@ -51,6 +52,28 @@ The split uses PTB-XL's `strat_fold` column, so no patient appears in more than 
 | Train | 1-8 | 17,084 | 7,596 | 4,379 | 4,186 | 3,907 | 2,119 |
 | Validation | 9 | 2,146 | 955 | 540 | 528 | 495 | 268 |
 | Test | 10 | 2,158 | 963 | 550 | 521 | 496 | 262 |
+
+## Results so far
+
+These are **validation** scores (fold 9), which were also used to choose the model, so they
+are slightly optimistic. The test set (fold 10) will be evaluated once, after both models
+are finished.
+
+Baseline: gradient boosting on 98 handcrafted features.
+
+| Class | AUROC | Average precision | Prevalence |
+|---|---|---|---|
+| NORM | 0.919 | 0.893 | 0.445 |
+| MI | 0.863 | 0.706 | 0.252 |
+| STTC | 0.877 | 0.679 | 0.246 |
+| CD | 0.876 | 0.789 | 0.231 |
+| HYP | 0.899 | 0.646 | 0.125 |
+| **Macro** | **0.887** | **0.743** | 0.260 |
+
+Average precision summarises the precision-recall curve; a random model would score the
+prevalence.
+
+![Precision-recall curves of the baseline on fold 9](reports/baseline_val_pr.png)
 
 ## Design decisions
 
