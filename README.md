@@ -6,7 +6,7 @@ Multi-label classification of 12-lead ECGs into five diagnostic groups, using th
 > **Not a clinical tool.** This is a learning and research project. Do not use it for
 > diagnosis or any medical decision. It uses public data only.
 
-**Status:** work in progress. The baseline is done; the CNN is next.
+**Status:** work in progress. The baseline is done; the CNN is being trained.
 
 ## Problem
 
@@ -42,6 +42,21 @@ pytest
 ```
 
 Tests that need the real dataset are skipped if it has not been downloaded.
+
+### Training on a GPU (optional)
+
+Everything runs on a CPU. For an NVIDIA GTX 1080 (Pascal), install the CUDA 12.6 build of
+PyTorch first; newer CUDA builds do not support this card:
+
+```bash
+pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+python -c "import torch; x = torch.ones(2, 2, device='cuda'); print((x @ x).sum().item())"
+python -m ecg.train --device cuda
+```
+
+The third command runs a real CUDA operation, which `torch.cuda.is_available()` does not.
+These GPU steps have not been tested yet.
 
 ## Data
 
