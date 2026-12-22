@@ -1,0 +1,21 @@
+# Dataset and cached arrays (never committed)
+/data/
+
+# Virtual environment
+.venv/
+
+# Model weights and checkpoints
+/checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.joblib
+
+# Python build and test leftovers
+__pycache__/
+*.egg-info/
+/build/
+.pytest_cache/
+
+# Secrets
+.env
