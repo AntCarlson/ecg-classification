@@ -43,6 +43,10 @@ Each entry records what was decided, what else was considered, and why.
 | 2026-12-23 | Add an MIT licence, PTB-XL attribution and citation, and a short model card in the README | No licence | Says how the code may be reused, credits the data, and states what the models are for and not for. |
 | 2026-12-23 | After fold 10, publish the final CNN weights as a GitHub release asset with its SHA-256 in the README; the API loads the file named by `MODEL_PATH`, and mounting a local file is documented | Commit weights; require every user to train | Visitors can run the API without training, and weights stay out of git history. |
 | 2026-12-23 | Use the CPU-only PyTorch index in CI and the Dockerfile | Default PyPI wheels, which include CUDA on Linux | Much smaller and faster to install. CI already does this through `requirements.txt`. |
+| 2026-12-23 | `ecg.final_eval` scores fold 10 only with `--final`; another run also needs `--rerun --reason`. Runs are logged in `reports/fold10/runs.log` before scoring starts, and each has its own output folder | Rely on care; overwrite outputs | Prevents accidental test-set runs and keeps every run. A run that crashes partway still counts. |
+| 2026-12-23 | A fold-10 run first reproduces the reported fold-9 numbers and stops if they differ (a logged `--rerun` may continue), and requires `src/` to be committed | Score fold 10 straight away | Catches changed code or data before the test set is used, and ties each run to a commit. |
+| 2026-12-23 | Subgroup results (one or several labels, amplitude above or below 5 mV) are point estimates per model and seed, without intervals | Bootstrap intervals for every subgroup | The protocol asks for intervals on the main metrics only, and one subgroup has just 37 records on fold 9. |
+| 2026-12-23 | Dry run on fold 9: all 120 numbers in the reported table were reproduced | - | Protocol step 1. Threshold metrics in the dry run are optimistic, because thresholds are chosen on the same fold. |
 
 ## Final evaluation on fold 10: frozen protocol
 
