@@ -54,6 +54,7 @@ Each entry records what was decided, what else was considered, and why.
 | 2026-12-23 | The HYP gain of the CNN is small and uncertain (AUROC +0.015, -0.000 to 0.030; AP +0.035, 0.004 to 0.064) | Report a gain, or no gain | Fold 9 showed none, and the fold-10 AUROC interval reaches zero. |
 | 2026-12-23 | The CNN's per-class gains are not ranked | Name the class that gains most | Their intervals overlap, the order differs between AUROC and AP, and it changed between folds. No claim is made about why any class changed. |
 | 2026-12-23 | Fold 10 is spent. No later change to a model, feature, threshold or preprocessing may use it; analysis of the saved predictions is labelled exploratory | Keep using fold 10 as a test set | Once results are seen, a choice informed by them would make the test score optimistic. |
+| 2026-12-23 | GPU instructions removed from the README; `--device cuda` stays | Keep or move the instructions | Removed because untested; CPU training is sufficient. |
 
 ## Final evaluation on fold 10: frozen protocol
 
