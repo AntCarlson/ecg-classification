@@ -67,5 +67,5 @@ Compare them honestly on the same splits and metrics. Fixed random seeds everywh
 
 - Development machine: Arch Linux laptop with an AMD integrated GPU. No CUDA. Use CPU-only PyTorch (install from the PyTorch CPU wheel index).
 - Optional training machine: Windows 11 desktop with a GTX 1080 (Pascal, sm_61). PyTorch CUDA wheels newer than cu126 do not support it. On that machine install `torch<2.15` from the cu126 index and verify with a real CUDA operation, not just `torch.cuda.is_available()`.
-- Make the device configurable (`--device cpu|cuda`). Never require CUDA. Keep `requirements.txt` CPU-compatible, and document the GPU setup in the README.
+- Make the device configurable (`--device cpu|cuda`). Never require CUDA. Keep `requirements.txt` CPU-compatible.
 - Keep the CNN small so it trains in reasonable time on CPU.
