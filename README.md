@@ -83,6 +83,9 @@ HYP 0.12.
 | HYP | Gradient boosting | **0.641 (0.582 to 0.696)** | 0.657 (0.597 to 0.713) |
 | HYP | CNN minus GBM | **+0.035 (+0.004 to +0.064)** | -0.003 (-0.035 to +0.029) |
 
+The results tables are rounded from the 4-decimal CSV files in [reports/](reports/) and may differ
+by 0.001 from figures in [DECISIONS.md](DECISIONS.md).
+
 ### Curves on fold 10
 
 The CNN line is the mean curve of the 3 seeds, shaded from lowest to highest. The macro panel
@@ -233,12 +236,16 @@ This project uses PTB-XL version 1.0.3, available on PhysioNet under the
 Changes made for this project: only the 100 Hz signals are used, SCP statements are mapped to
 five superclasses, and unlabelled records are left out. No recordings are redistributed here.
 
-- Wagner, P., Strodthoff, N., Bousseljot, R.-D., Kreiseler, D., Lunze, F. I., Samek, W., &
-  Schaeffter, T. (2020). PTB-XL, a large publicly available electrocardiography dataset.
-  *Scientific Data*, 7, 154. <https://doi.org/10.1038/s41597-020-0495-6>
-- Wagner, P., Strodthoff, N., Bousseljot, R., Samek, W., & Schaeffter, T. (2022). PTB-XL, a
-  large publicly available electrocardiography dataset (version 1.0.3). *PhysioNet*.
-  <https://doi.org/10.13026/kfzx-aw45>
-- Pollard, T., Moody, B. E., Lehman, L., Gow, B., Fernandes, C., Xie, C., Johnson, A., Mark,
-  R. G., & Heldt, T. (2026). PhysioNet as a global platform for biomedical research.
-  *Nature Health*. <https://doi.org/10.1038/s44360-026-00096-z>
+Cite, as the [PhysioNet page](https://physionet.org/content/ptb-xl/1.0.3/) asks:
+
+1. **The dataset version used (1.0.3):** Wagner, P., Strodthoff, N., Bousseljot, R., Samek, W., &
+   Schaeffter, T. (2022). PTB-XL, a large publicly available electrocardiography dataset
+   (version 1.0.3). *PhysioNet*. RRID:SCR_007345. <https://doi.org/10.13026/kfzx-aw45>
+2. **The original publication:** Wagner, P., Strodthoff, N., Bousseljot, R.-D., Kreiseler, D.,
+   Lunze, F. I., Samek, W., & Schaeffter, T. (2020). PTB-XL, a large publicly available
+   electrocardiography dataset. *Scientific Data*, 7, 154.
+   <https://doi.org/10.1038/s41597-020-0495-6>
+3. **The standard PhysioNet citation:** Pollard, T., Moody, B. E., Lehman, L., Gow, B.,
+   Fernandes, C., Xie, C., Johnson, A., Mark, R. G., & Heldt, T. (2026). PhysioNet as a global
+   platform for biomedical research. *Nature Health*.
+   <https://doi.org/10.1038/s44360-026-00096-z>
