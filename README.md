@@ -10,6 +10,9 @@ features.
 > **Not a clinical tool.** This is a learning and research project. Do not use it for
 > diagnosis or any medical decision. It uses public data only.
 
+**On the test set (fold 10, scored once), macro AUROC is 0.923 for the CNN and 0.873 for gradient
+boosting: a difference of +0.050 (95% interval +0.042 to +0.058). Average precision: 0.816 and 0.728.**
+
 ## Results
 
 The test set (fold 10) was **scored once**, under a
@@ -17,7 +20,7 @@ The test set (fold 10) was **scored once**, under a
 ([run log](reports/fold10/runs.log)). Fold 9 was used during development, so its scores are
 shown beside the test scores, not combined with them.
 
-Brackets are 95% bootstrap intervals that resample whole patients. CNN values are the mean
+Parentheses hold 95% bootstrap intervals that resample whole patients. CNN values are the mean
 of 3 training seeds (not an ensemble). Differences are paired, on the same resamples.
 
 | Macro metric | Model | **Fold 10 (test)** | Fold 9 (validation) |
@@ -31,10 +34,13 @@ of 3 training seeds (not an ensemble). Differences are paired, on the same resam
 
 The CNN is ahead of gradient boosting on both folds.
 
-- **The HYP gain is small and uncertain.** There was none on fold 9, and on fold 10 the
-  AUROC interval reaches zero.
-- **The per-class gains cannot be ranked.** Their intervals overlap, and the order differs
-  between metrics and between folds.
+- **The HYP gain is small and uncertain.** There was none on fold 9. On fold 10 the AUROC
+  interval reaches zero, and the AP interval only just excludes it.
+- **AUROC gains for NORM, MI, STTC and CD cannot be ranked on fold 10**, where their intervals
+  overlap. (On fold 9, the NORM interval lay below those of MI and STTC.)
+- **The HYP AUROC gain is smaller than MI's and STTC's** on both folds: the intervals do not
+  overlap.
+- **AP gains are not comparable across classes**, because the classes differ in prevalence.
 - **The drop in gradient boosting from fold 9 to fold 10 is unexplained.** It is consistent
   with sampling variation plus mild selection on fold 9, though borderline (about two
   standard errors).
@@ -57,7 +63,7 @@ The CNN is ahead of gradient boosting on both folds.
 | CD | CNN minus GBM | **+0.052 (+0.036 to +0.068)** | +0.051 (+0.035 to +0.067) |
 | HYP | CNN | **0.904 (0.883 to 0.922)** | 0.904 (0.884 to 0.922) |
 | HYP | Gradient boosting | **0.889 (0.866 to 0.909)** | 0.902 (0.881 to 0.921) |
-| HYP | CNN minus GBM | **+0.015 (-0.000 to +0.030)** | +0.002 (-0.010 to +0.014) |
+| HYP | CNN minus GBM | **+0.015 (-0.0003 to +0.030)** | +0.002 (-0.010 to +0.014) |
 
 ### Per class: average precision
 
@@ -124,7 +130,8 @@ CNN errors on fold 10 (counts are means over seeds; a record can carry several l
 - Of 147 missed CD records, 47 have no other label.
 
 Macro AUROC is lower for records with several labels than with one (CNN 0.891 against
-0.916; GBM 0.829 against 0.871). Only 28 test records exceed 5 mV, too few to
+0.916; GBM 0.829 against 0.871). This is descriptive only: the two groups also differ in their
+mix of classes. Only 28 test records exceed 5 mV, too few to
 draw conclusions about large amplitudes. All subgroup results are in
 [reports/fold10/run1/](reports/fold10/run1/).
 
@@ -141,6 +148,13 @@ draw conclusions about large amplitudes. All subgroup results are in
   recorded likelihood.
 - **Records with none of the five labels were left out** (411 of 21,799).
 - **Only the 100 Hz recordings were used.**
+- **The intervals reflect test-set sampling only.** They do not include variation from
+  retraining. Gradient boosting was trained once. The CNN's seed-to-seed variation is separate:
+  the standard deviation over 3 seeds on fold 10 is 0.002 for macro AUROC and 0.002 for macro
+  AP.
+- **The baseline is limited.** It uses global per-lead statistics and no beat-level morphology
+  (such as ST level or QRS width), so the CNN's lead is relative to that baseline, not to
+  feature-based methods in general.
 - **Not for clinical use.**
 
 ## Model card
@@ -202,18 +216,6 @@ Tests that need the real dataset are skipped if it has not been downloaded.
 with the exact frozen model files, identified by checksum. Those are not published, so on a
 fresh clone it refuses to run.
 
-### Training on a GPU (optional, untested)
-
-For an NVIDIA GTX 1080 (Pascal), install the CUDA 12.6 build of PyTorch first; newer CUDA
-builds do not support this card:
-
-```bash
-pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
-pip install -r requirements.txt
-python -c "import torch; x = torch.ones(2, 2, device='cuda'); print((x @ x).sum().item())"
-python -m ecg.train --device cuda
-```
-
 ## Repository layout
 
 | Path | Contents |
@@ -227,7 +229,11 @@ python -m ecg.train --device cuda
 
 - An HTTP inference service (FastAPI) and a Dockerfile
 - The CNN weights as a GitHub release, with checksums
-- A licence for the code
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE). The PTB-XL data is not covered by it and
+has its own licence, described below.
 
 ## Data attribution and citation
 
